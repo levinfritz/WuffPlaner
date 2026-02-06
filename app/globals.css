@@ -1,26 +1,85 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-coffee-bean: #6f4e37;
+  --color-faded-copper: #a67b5b;
+  --color-soft-apricot: #fed8b1;
+  --color-light-bronze: #d99a6c;
+  --color-light-caramel: #ecb176;
+  --color-cream: #fef9f0;
+  --color-dark-text: #3d2b1f;
+  --color-warm-white: #ffffff;
+
+  --font-nunito: 'Nunito', sans-serif;
+  --font-baloo: 'Baloo 2', cursive;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --background: #fef9f0;
+  --foreground: #3d2b1f;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-nunito);
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-baloo);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-light-bronze);
+  border-radius: 4px;
+}
+
+/* Animations */
+@keyframes paw-bounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes confetti {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(-60px) rotate(360deg); opacity: 0; }
+}
+
+.animate-paw-bounce {
+  animation: paw-bounce 0.4s ease-in-out;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-confetti {
+  animation: confetti 0.8s ease-out forwards;
+}
+
+/* Card shadow */
+.card-shadow {
+  box-shadow: 0 2px 12px rgba(111, 78, 55, 0.08), 0 1px 4px rgba(111, 78, 55, 0.05);
+}
+
+.card-shadow-hover {
+  box-shadow: 0 4px 20px rgba(111, 78, 55, 0.12), 0 2px 8px rgba(111, 78, 55, 0.08);
 }

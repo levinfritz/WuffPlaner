@@ -1,65 +1,146 @@
-import Image from "next/image";
+'use client'
 
-export default function Home() {
+import { useMemo } from 'react'
+import { useDogs } from '@/hooks/useDogs'
+import { useTaskTemplates } from '@/hooks/useTaskTemplates'
+import { useTaskLog } from '@/hooks/useTaskLog'
+import { useFamilyMembers } from '@/hooks/useFamilyMembers'
+import { useAvailability } from '@/hooks/useAvailability'
+import { useCurrentMember } from '@/hooks/useCurrentMember'
+import TaskCard from '@/components/TaskCard'
+import AvailabilityBadge from '@/components/AvailabilityBadge'
+import { Sparkles } from 'lucide-react'
+
+const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
+
+export default function DashboardPage() {
+  const today = new Date().toISOString().split('T')[0]
+  const dayName = WEEKDAYS[new Date().getDay()]
+
+  const { dog } = useDogs()
+  const { templates } = useTaskTemplates()
+  const { entries, addEntry } = useTaskLog(today)
+  const { members } = useFamilyMembers()
+  const { availability } = useAvailability(today, today)
+  const { currentMemberId } = useCurrentMember()
+
+  const currentMember = members.find((m) => m.id === currentMemberId)
+
+  const todayTemplates = useMemo(() => {
+    const dayOfWeek = new Date().getDay()
+    const dayNum = dayOfWeek === 0 ? 7 : dayOfWeek
+
+    return templates.filter((t) => {
+      if (t.recurrence === 'daily') return true
+      if (t.recurrence === 'weekly' && t.recurrence_days?.includes(dayNum)) return true
+      return false
+    }).sort((a, b) => (a.time_of_day || '').localeCompare(b.time_of_day || ''))
+  }, [templates])
+
+  const completedTemplateIds = useMemo(() => {
+    return new Set(entries.map((e) => e.template_id).filter(Boolean))
+  }, [entries])
+
+  const handleComplete = async (template: typeof templates[0]) => {
+    if (!dog || !currentMemberId) return
+    await addEntry({
+      dog_id: dog.id,
+      completed_by: currentMemberId,
+      category: template.category,
+      title: template.title,
+      template_id: template.id,
+      duration_minutes: template.duration_minutes || undefined,
+    })
+  }
+
+  const completedCount = todayTemplates.filter((t) => completedTemplateIds.has(t.id)).length
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="px-4 pt-6 max-w-lg mx-auto">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <p className="text-faded-copper text-sm">
+            Hallo {currentMember?.emoji} {currentMember?.name}!
           </p>
+          <h1 className="text-2xl font-bold text-coffee-bean">
+            Heute ist {dayName}
+          </h1>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="text-4xl">🐾</div>
+      </div>
+
+      {/* Dog Card */}
+      {dog && (
+        <div className="bg-white rounded-2xl p-4 card-shadow mb-6 flex items-center gap-4">
+          <div className="w-16 h-16 rounded-2xl bg-soft-apricot flex items-center justify-center text-3xl">
+            🐕
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-dark-text">{dog.name}</h2>
+            <p className="text-sm text-faded-copper">{dog.breed}</p>
+          </div>
+          {completedCount > 0 && (
+            <div className="ml-auto flex items-center gap-1 bg-soft-apricot rounded-full px-3 py-1">
+              <Sparkles size={14} className="text-light-caramel" />
+              <span className="text-xs font-bold text-coffee-bean">
+                {completedCount}/{todayTemplates.length}
+              </span>
+            </div>
+          )}
         </div>
-      </main>
+      )}
+
+      {/* Today's Tasks */}
+      <div className="mb-6">
+        <h2 className="text-lg font-bold text-dark-text mb-3 flex items-center gap-2">
+          📋 Heutige Aufgaben
+        </h2>
+        <div className="space-y-3">
+          {todayTemplates.map((template) => {
+            const assignedMember = members.find((m) => m.id === template.assigned_member_id)
+            const isCompleted = completedTemplateIds.has(template.id)
+
+            return (
+              <TaskCard
+                key={template.id}
+                template={template}
+                assignedMember={assignedMember}
+                isCompleted={isCompleted}
+                onComplete={() => handleComplete(template)}
+              />
+            )
+          })}
+
+          {todayTemplates.length === 0 && (
+            <div className="text-center py-8 text-faded-copper">
+              <span className="text-4xl block mb-2">🎉</span>
+              <p>Keine Aufgaben fuer heute!</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Availability */}
+      <div className="mb-6">
+        <h2 className="text-lg font-bold text-dark-text mb-3 flex items-center gap-2">
+          👥 Wer ist heute da?
+        </h2>
+        <div className="grid grid-cols-2 gap-2">
+          {members.map((member) => {
+            const memberAvailability = availability.find(
+              (a) => a.member_id === member.id && a.date === today
+            )
+            return (
+              <AvailabilityBadge
+                key={member.id}
+                member={member}
+                availability={memberAvailability}
+              />
+            )
+          })}
+        </div>
+      </div>
     </div>
-  );
+  )
 }
